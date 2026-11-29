@@ -444,13 +444,25 @@ button.pf-media:hover img{transform:scale(1.03)}
 @media (max-width:520px){.polas{columns:2}.pol figcaption{font-size:.9rem}}
 @media (prefers-reduced-motion: reduce){.pol{animation:none}.intro.typing .tw{transition:none}}
 
-/* social icons */
-.socials{display:flex;gap:10px;align-items:center}
-.soc{--soc-bg:var(--panel);position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--soc-bg);border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 16px -10px rgba(20,30,60,.4);transition:transform .2s,border-color .2s,color .2s;text-shadow:none}
-.soc svg{width:22px;height:22px}
-a.soc:hover{transform:translateY(-2px);border-color:var(--sky);color:var(--rose)}
-.soc.soon{border-style:dashed;color:var(--muted);opacity:.75;cursor:default}
-.soc.soon small{position:absolute;bottom:-9px;left:50%;translate:-50% 0;padding:1px 6px;border-radius:999px;background:var(--blush);border:1px solid var(--line);font:600 .56rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--rose);white-space:nowrap}
+/* social icons: lily pads that bob on the water */
+.socials{display:flex;gap:16px;align-items:center;padding-bottom:14px}
+.soc{position:relative;display:grid;place-items:center;width:54px;height:54px;color:#fff;text-decoration:none;text-shadow:none;animation:padbob 5s ease-in-out infinite;animation-delay:calc(var(--d)*-1)}
+.soc .pad{position:absolute;inset:0;width:100%;height:100%;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.soc .gly{position:relative;width:25px;height:25px;stroke-width:2.1;filter:drop-shadow(0 1px 1px rgba(20,60,40,.35))}
+.soc::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
+a.soc:hover .pad,a.soc:focus-visible .pad{transform:rotate(-14deg) scale(1.08)}
+a.soc:hover::before,a.soc:focus-visible::before{animation:ripple 1.1s ease-out infinite}
+.soc .lbl{position:absolute;top:100%;left:50%;translate:-50% 2px;font:600 .6rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .25s}
+a.soc:hover .lbl,a.soc:focus-visible .lbl{opacity:1}
+.soc.soon{cursor:default;color:rgba(255,255,255,.75)}
+.soc.soon .pad{opacity:.62;filter:saturate(.7)}
+.soc.soon .gly{opacity:.7}
+.soc.soon .bud{position:absolute;width:18px;height:20px;right:-4px;top:-8px;transform-origin:50% 100%;animation:budsway 3.5s ease-in-out infinite}
+.soc.soon .lbl{opacity:1;color:var(--rose)}
+@keyframes padbob{0%,100%{translate:0 0}50%{translate:0 -3px}}
+@keyframes ripple{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes budsway{0%,100%{rotate:-6deg}50%{rotate:6deg}}
+@media (prefers-reduced-motion: reduce){.soc,.soc.soon .bud,a.soc:hover::before{animation:none}}
 .contact .socials{justify-content:center}
 /* off clock + contact */
 .chips{display:flex;flex-wrap:wrap;gap:10px}
@@ -860,23 +872,26 @@ function previewHTML(x, owner){
   return `<figure class="pv">${media}<figcaption>${cap}${out}</figcaption></figure>`;
 }
 
-/* LinkedIn, resume, email, X. Empty links show a "coming soon" placeholder. */
+/* LinkedIn, resume, email, X as lily pads on the river. Empty links show a closed lotus bud ("soon"). */
 function socials(){
-  const ICO = {
-    linkedin:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><path d="M7 10v7M7 7v.01M11 17v-4.2a2.3 2.3 0 0 1 4.6 0V17M11 10v7" stroke="var(--soc-bg)" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>',
-    resume:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5M8.5 12.5h7M8.5 16h7"/></svg>',
-    email:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
-    x:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M17.7 3h3.1l-6.8 7.7L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L2 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.5 4.7H5.7z"/></svg>'
+  const G = {
+    linkedin:'<path d="M8 10.5v6.5M8 7.2v.01M11.6 17v-6.5M11.6 13.3a2.6 2.6 0 0 1 5.2 0V17" stroke-width="2.2"/>',
+    resume:'<path d="M13.5 4.5H8a1.3 1.3 0 0 0-1.3 1.3v12.4A1.3 1.3 0 0 0 8 19.5h8a1.3 1.3 0 0 0 1.3-1.3V8.3zM13.5 4.5v3.8h3.8M9.5 12.4h5M9.5 15.4h5"/>',
+    email:'<rect x="5" y="7" width="14" height="10.5" rx="2"/><path d="m5.8 8 6.2 4.8L18.2 8"/>',
+    x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.1"/>'
   };
+  const PAD = '<svg class="pad" viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="29" cy="33" rx="25" ry="20" fill="rgba(20,60,70,.18)"/><path d="M28 28 L47 12 A24 24 0 1 1 37 6.3 Z" fill="url(#padG)"/><path d="M28 28 L14 40M28 28 L10 24M28 28 L22 9M28 28 L33 49M28 28 L48 36" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/></svg>';
+  const BUD = '<svg class="bud" viewBox="0 0 20 22" aria-hidden="true"><path d="M10 20c-5-2-7-7-5-13 2 3 4 4 5 4s3-1 5-4c2 6 0 11-5 13z" fill="#f2a6bf"/><path d="M10 20c-2.5-3-3-9 0-16 3 7 2.5 13 0 16z" fill="#f8c8d8"/></svg>';
   const items = [
     ["linkedin", "LinkedIn", SITE.linkedin],
     ["resume", "Resume", SITE.resume],
     ["email", "Email", SITE.email ? "mailto:" + SITE.email : ""],
     ["x", "X", SITE.x]
   ];
-  return `<div class="socials">${items.map(([k, name, url]) => url
-    ? `<a class="soc" href="${esc(url)}"${k === "email" ? "" : ` target="_blank" rel="noopener"`} aria-label="${name}" title="${name}">${ICO[k]}</a>`
-    : `<span class="soc soon" role="img" aria-label="${name}: coming soon" title="${name}: coming soon">${ICO[k]}<small>soon</small></span>`).join("")}</div>`;
+  const glyph = k => `<svg class="gly" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${G[k]}</svg>`;
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="padG" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#a8d7a0"/><stop offset=".7" stop-color="#6fb27c"/><stop offset="1" stop-color="#4f9566"/></radialGradient></defs></svg><div class="socials">${items.map(([k, name, url], i) => url
+    ? `<a class="soc" style="--d:${i*.6}s" href="${esc(url)}"${k === "email" ? "" : ` target="_blank" rel="noopener"`} aria-label="${name}" title="${name}">${PAD}${glyph(k)}<span class="lbl">${name}</span></a>`
+    : `<span class="soc soon" style="--d:${i*.6}s" role="img" aria-label="${name}: coming soon" title="${name}: coming soon">${PAD}${glyph(k)}${BUD}<span class="lbl">soon</span></span>`).join("")}</div>`;
 }
 
 function render(){
