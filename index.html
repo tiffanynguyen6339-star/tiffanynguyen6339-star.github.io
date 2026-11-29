@@ -743,7 +743,21 @@ const SITE = {
       meta:"Co-chair · SRJC Rotaract × American Foundation for Suicide Prevention · Feb 2025",
       text:"As Rotaract President, I co-chaired a walk with the American Foundation for Suicide Prevention that brought SRJC and Sonoma State students together with community partners. We mobilized **235+ participants** and raised **$24,000+** for mental health programs, **$2,000** of it through my own fundraising.",
       samples:[
-        { type:"image", src:"img/prevention-walk.jpg", caption:"SRJC and Sonoma State students at the 2025 walk." },
+        { type:"image", src:"img/walk-5864.jpg", caption:"The walk team: SRJC and Sonoma State students who volunteered with us." },
+        { type:"image", src:"img/walk-5696.jpg", caption:"Co-hosting the program at the mic." },
+        { type:"image", src:"img/walk-5697.jpg", caption:"Opening the program for the crowd." },
+        { type:"image", src:"img/walk-5856.jpg", caption:"Handing out raffle prizes to walkers." },
+        { type:"image", src:"img/walk-5849.jpg", caption:"Running the raffle table with a fellow organizer." },
+        { type:"image", src:"img/walk-5852.jpg", caption:"Prize giveaways with our volunteers." },
+        { type:"image", src:"img/walk-5716.jpg", caption:"With community partners at the walk." },
+        { type:"image", src:"img/walk-5846.jpg", caption:"With SRJC students who joined the walk." },
+        { type:"image", src:"img/walk-5724.jpg", caption:"Walkers gathered for the opening program." },
+        { type:"image", src:"img/walk-5842.jpg", caption:"Therapy dogs brought comfort to walkers." },
+        { type:"image", src:"img/walk-5747.jpg", caption:"235+ walkers setting off on the route." },
+        { type:"image", src:"img/walk-5774.jpg", caption:"The walk route through campus." },
+        { type:"image", src:"img/walk-5757.jpg", caption:"Walking together for mental health." },
+        { type:"image", src:"img/walk-5865.jpg", caption:"The HOPE wall, filled with messages from walkers." },
+        { type:"image", src:"img/walk-5630.jpg", caption:"Walk With Us shirts, thanks to our sponsors." },
         { type:"image", src:"img/walk-post.jpg", caption:"SRJC's post recognizing the walk team." }
       ] }
   ],
@@ -1005,6 +1019,7 @@ render();
       <p class="m-sub">${sub}</p>
       ${w.samples && w.samples.length ? `<div class="samples${kind === "lens" || kind === "one" ? " gallery" : ""}${kind === "one" ? " solo" : ""}">${w.samples.map(x => kind === "lens" || kind === "one" || x.type === "slides" ? sampleHTML(x) : previewHTML(x, w.org || w.name)).join("")}</div>` : `<div class="empty">Samples from this role are on the way.</div>`}`;
     body.querySelectorAll(".deck").forEach((d, k) => d.dataset.deck = k);
+    body.querySelectorAll("img[loading=lazy]").forEach(im => { im.loading = "eager"; });  /* popups always load their photos */
     modal.hidden = false; document.body.style.overflow = "hidden";
     modal.querySelector(".modal-card").focus();
   }
