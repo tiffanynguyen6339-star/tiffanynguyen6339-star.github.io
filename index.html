@@ -273,8 +273,9 @@ a.sample:hover{border-color:var(--sky)}
 .m-text{margin:0 0 22px;color:var(--muted)}
 .see-btn{justify-self:start;margin-top:6px;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
 .see-btn:hover{border-color:var(--sky)}
-button.shot{display:block;width:100%;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .25s,box-shadow .25s}
-button.shot:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(20,30,60,.35)}
+a.shot{text-decoration:none}
+a.shot,button.shot{display:block;width:100%;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:transform .25s,box-shadow .25s}
+a.shot:hover,button.shot:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(20,30,60,.35)}
 .shot .see{font-size:.84rem;color:var(--rose);margin-top:4px}
 .empty{padding:20px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:.9rem;text-align:center}
 @media (prefers-reduced-motion: reduce){.modal-back,.modal-card{animation:none}}
@@ -682,7 +683,7 @@ const SITE = {
         { type:"video", src:"img/lp-potluck.mp4", poster:"img/lp-potluck-poster.jpg", url:"https://www.tiktok.com/@landpaths/video/7409121675087760670", linkText:"View on TikTok", caption:"Potluck at Bayer Farm, sharing the joy behind the work." },
         { type:"link", thumb:"img/lp-pondday-poster.jpg", play:true, url:"https://www.tiktok.com/@landpaths/video/7418060308024937758", linkText:"View on TikTok", caption:"Pond cleanup day at Rancho Mark West." },
         { type:"link", thumb:"img/lp-ig-grid.jpg", url:"https://www.instagram.com/landpaths/", caption:"@landpaths on Instagram · 5.1K followers", linkText:"View the account" },
-        { type:"link", thumb:"img/lp-tiktok-profile.jpg", url:"https://www.tiktok.com/@landpaths", caption:"@landpaths on TikTok · 839 followers, 20.8K likes", linkText:"View the account" }
+        { type:"link", thumb:"img/lp-tiktok-profile.jpg", url:"https://www.tiktok.com/@landpaths", caption:"@landpaths on TikTok · 23.2K likes", linkText:"View the account" }
       ] }
   ],
   /* long-term: products and communities */
@@ -756,9 +757,9 @@ const SITE = {
       samples:[ {type:"image",src:"img/lens-ptk-2.jpg"},{type:"image",src:"img/lens-ptk-1.jpg"},{type:"image",src:"img/lens-ptk-3.jpg"} ] },
     { kind:"photo", title:"Modern apartment in Vietnam", meta:"Real estate photography", text:"Shot and promoted a rental listing for a housing community page.", img:"img/lens-vn-1.jpg",
       samples:[ {type:"image",src:"img/lens-vn-1.jpg"},{type:"image",src:"img/lens-vn-2.jpg"},{type:"image",src:"img/lens-vn-3.jpg"},{type:"image",src:"img/lens-vn-4.jpg"} ] },
-    { kind:"stat", big:"1,710", title:"@srjc.cublife", meta:"Instagram · student government", text:"Filmed, starred in, and edited content for SRJC CubLife.", img:"img/srjc-grid.jpg" },
-    { kind:"stat", big:"20.8K", title:"@landpaths", meta:"TikTok · likes", text:"Short-form content for a Sonoma County land trust.", img:"img/lp-ig-grid.jpg" },
-    { kind:"stat", big:"574", title:"@_whereistreefany_", meta:"Instagram · personal", text:"My own aesthetic videos and lifestyle content.", img:"img/flower.jpg" }
+    { kind:"stat", big:"2.2K", title:"@srjc.cublife", meta:"Instagram followers · student government", url:"https://www.instagram.com/srjc.cublife/", text:"Filmed, starred in, and edited content for SRJC CubLife.", img:"img/srjc-grid.jpg" },
+    { kind:"stat", big:"23.2K", title:"@landpaths", meta:"TikTok likes", url:"https://www.tiktok.com/@landpaths", text:"Short-form content for a Sonoma County land trust.", img:"img/lp-ig-grid.jpg" },
+    { kind:"stat", big:"800", title:"@_whereistreefany_", meta:"Instagram followers · personal", url:"https://www.instagram.com/_whereistreefany_/", text:"My own aesthetic videos and lifestyle content.", img:"img/flower.jpg" }
   ],
   offClock: ["Vietnamese coffee", "Eating good food", "Dancing", "Diving", "Content creating", "Playing with my pet", "Sky and ocean watching"],
   /* photos that float on the water in "off the clock" */
@@ -913,8 +914,10 @@ function render(){
         ? (s.img ? `<div class="shot-img stat-img"><img src="${esc(s.img)}" alt="${esc(s.title)}" loading="lazy"><div class="stat-over"><b>${esc(s.big)}</b>${esc(s.meta)}</div></div>`
                  : `<div class="shot-img stat ${bg}"><div><b>${esc(s.big)}</b>${esc(s.meta)}</div></div>`)
         : `<div class="shot-img ${s.img ? "" : bg}">${s.img ? `<img src="${esc(s.img)}" alt="${esc(s.title)}" loading="lazy">` : "photo coming soon"}</div>`;
-      const tag = s.samples && s.samples.length ? "button" : "article";
-      return `<${tag} class="shot"${tag === "button" ? ` type="button" data-lens="${i}" aria-haspopup="dialog" aria-label="${esc(s.title)}: see photos"` : ""}>${top}<div class="shot-txt"><h3>${esc(s.title)}</h3>${s.kind === "photo" ? `<span class="meta">${esc(s.meta)}</span>` : ""}<p>${esc(s.text)}</p>${tag === "button" ? `<span class="see">See photos <span aria-hidden="true">→</span></span>` : ""}</div></${tag}>`;
+      const tag = s.samples && s.samples.length ? "button" : s.url ? "a" : "article";
+      const attrs = tag === "button" ? ` type="button" data-lens="${i}" aria-haspopup="dialog" aria-label="${esc(s.title)}: see photos"`
+        : tag === "a" ? ` href="${esc(s.url)}" target="_blank" rel="noopener" aria-label="${esc(s.title)}: ${esc(s.big)} ${esc(s.meta)}. Open the account"` : "";
+      return `<${tag} class="shot"${attrs}>${top}<div class="shot-txt"><h3>${esc(s.title)}</h3>${s.kind === "photo" ? `<span class="meta">${esc(s.meta)}</span>` : ""}<p>${esc(s.text)}</p>${tag === "button" ? `<span class="see">See photos <span aria-hidden="true">→</span></span>` : tag === "a" ? `<span class="see">View the account <span aria-hidden="true">↗</span></span>` : ""}</div></${tag}>`;
     }).join("")}</div>
   </div></section>
 
