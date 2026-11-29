@@ -353,6 +353,11 @@ a.article:hover h3{color:var(--rose)}
 .pv-media:hover{transform:translateY(-3px);box-shadow:0 16px 30px -16px rgba(20,30,60,.5)}
 .pv-media img,.pv-media video{width:100%;height:100%;object-fit:cover;display:block}
 .pv-media.vid{cursor:auto;background:#000}
+.pv-media.ph{cursor:auto;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;padding:18px;border:2px dashed var(--line);background:linear-gradient(160deg,var(--tint-a),var(--tint-b));box-shadow:none}
+.pv-media.ph:hover{transform:none}
+.ph-ico{font-size:2rem;color:var(--sky)}
+.pv-media.ph b{font-family:var(--display);font-style:italic;font-size:1.4rem;color:var(--ink)}
+.pv-media.ph small{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .pv-media.vid:hover{transform:none}
 .pv-media.deckcov{background:linear-gradient(160deg,var(--tint-a),var(--tint-b));display:grid;place-items:center;padding:14px}
 .pv-media.deckcov img{height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:8px;box-shadow:6px 6px 0 rgba(255,255,255,.7),12px 12px 0 rgba(255,255,255,.4),0 10px 24px -10px rgba(20,30,60,.45)}
@@ -486,6 +491,9 @@ footer>.inner{padding:6px 0}
 .tilt:hover{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px)}
 .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.38),transparent 46%);opacity:0;transition:opacity .3s}
 .tilt:hover::after{opacity:1}
+.glow{position:relative}
+.glow::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.34),transparent 38%);opacity:0;transition:opacity .3s}
+.glow:hover::after{opacity:1}
 .btn,.pill{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s}
 
 /* river map */
@@ -638,8 +646,12 @@ const SITE = {
       text:"Run the Airtable workflows behind **100+ startups** and track weekly progress for **12+ founding teams**, turning founder and advisor updates into follow-ups, risks, and asks. Also coordinate founder programming, from campus tours to international startup events.",
       details:["Manage Airtable workflows for **100+ startups** across three accelerator programs, centralizing data and improving visibility","Monitor weekly progress for **12+ startup teams**, synthesizing founder and advisor updates into follow-ups, risks, and needs","Coordinate founder-facing programming, including campus tours, meals, and international startup events"],
       samples:[
-        { type:"image", src:"img/sd-9530.jpg", caption:"At Berkeley SkyDeck, where I support the accelerator's startup programs." },
-        { type:"image", src:"img/sd-9539.jpg", caption:"With the SkyDeck team at the founder wall." }
+        { type:"image", src:"img/sd-1548.jpg", caption:"Kickoff day for an Italian startup cohort. I set up the room, seating, and event agenda." },
+        { type:"image", src:"img/sd-1173.jpg", caption:"Advisor sessions I ran for visiting Korean startups, matching founders with advisors on their next steps." },
+        { type:"image", src:"img/sd-1168.jpg", caption:"Advisors working through go-to-market questions with a Korean founding team during their time at SkyDeck." },
+        { type:"image", src:"img/sd-9539.jpg", caption:"With the SkyDeck team at the founder wall." },
+        { type:"image", src:"img/sd-2026.jpg", caption:"Behind the scenes, getting ready for a SkyDeck event." },
+        { type:"placeholder", title:"Airtable workflow", caption:"A look at the Airtable system I manage for 100+ startups. Coming soon." }
       ] },
     { org:"Ctrl Tower", mono:"CT", color:"rose", role:"Founding CMO · Product & GTM Lead", dates:"Oct 2025 – Present",
       window:"Ctrl Tower · AI compliance SaaS", num:"75+", numCap:"customer discovery interviews",
@@ -800,6 +812,8 @@ function previewHTML(x, owner){
     media = `<button type="button" class="pv-media" data-s="${id}" aria-haspopup="dialog" aria-label="Enlarge photo: ${esc(x.caption || "")}"><img src="${esc(x.src)}" alt="${esc(x.caption || "")}" loading="lazy"></button>`;
   else if (x.type === "slides")
     media = `<button type="button" class="pv-media deckcov" data-s="${id}" aria-haspopup="dialog" aria-label="Preview deck: ${esc(x.title || "")}"><img src="${esc(x.pages[0])}" alt="" loading="lazy"><span class="pv-pill">Preview deck ↗</span><span class="pv-count">${x.pages.length} slides</span></button>`;
+  else if (x.type === "placeholder")
+    return `<figure class="pv"><div class="pv-media ph" role="img" aria-label="${esc(x.title)}: coming soon"><span class="ph-ico" aria-hidden="true">▦</span><b>${esc(x.title)}</b><small>Coming soon</small></div><figcaption><p class="pv-cap">${esc(x.caption || "")}</p></figcaption></figure>`;
   else if (x.type === "video")
     media = `<div class="pv-media vid"><video src="${esc(x.src)}"${x.poster ? ` poster="${esc(x.poster)}"` : ""} controls playsinline preload="none"></video></div>`;
   else if (x.thumb)
@@ -3212,6 +3226,13 @@ void main(){
 
   /* cards tilt toward the cursor with a moving shimmer */
   if (fine && !reduce){
+    document.querySelectorAll(".xp").forEach(card => {
+      card.classList.add("glow");
+      card.addEventListener("pointermove", e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", ((e.clientX - r.left)/r.width*100).toFixed(1) + "%"); card.style.setProperty("--my", ((e.clientY - r.top)/r.height*100).toFixed(1) + "%");
+      });
+    });
     document.querySelectorAll(".job, .proj, .pfile, .lead, .shot").forEach(card => {
       card.classList.add("tilt");
       card.addEventListener("pointermove", e => {
