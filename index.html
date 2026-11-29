@@ -445,20 +445,21 @@ button.pf-media:hover img{transform:scale(1.03)}
 @media (prefers-reduced-motion: reduce){.pol{animation:none}.intro.typing .tw{transition:none}}
 
 /* social icons: lily pads that bob on the water */
-.socials{display:flex;gap:16px;align-items:center;padding-bottom:14px}
+.socials{display:flex;gap:26px;align-items:center;padding-bottom:30px}
 .soc{position:relative;display:grid;place-items:center;width:54px;height:54px;color:#fff;text-decoration:none;text-shadow:none;animation:padbob 5s ease-in-out infinite;animation-delay:calc(var(--d)*-1)}
 .soc .pad{position:absolute;inset:0;width:100%;height:100%;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
 .soc .gly{position:relative;width:25px;height:25px;stroke-width:2.1;filter:drop-shadow(0 1px 1px rgba(20,60,40,.35))}
 .soc::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px solid rgba(255,255,255,.7);opacity:0;pointer-events:none}
 a.soc:hover .pad,a.soc:focus-visible .pad{transform:rotate(-14deg) scale(1.08)}
 a.soc:hover::before,a.soc:focus-visible::before{animation:ripple 1.1s ease-out infinite}
-.soc .lbl{position:absolute;top:100%;left:50%;translate:-50% 2px;font:600 .6rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .25s}
-a.soc:hover .lbl,a.soc:focus-visible .lbl{opacity:1}
-.soc.soon{cursor:default;color:rgba(255,255,255,.75)}
+.soc .lbl{position:absolute;top:100%;left:50%;translate:-50% 4px;display:grid;justify-items:center;line-height:1.15;font:600 .74rem var(--body);letter-spacing:.02em;color:var(--ink);white-space:nowrap}
+.soc .lbl em{font-style:normal;font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--rose)}
+a.soc:hover .lbl,a.soc:focus-visible .lbl{color:var(--rose)}
+.soc.soon .lbl{color:var(--muted)}
+.soc.soon{cursor:default;color:rgba(255,255,255,.8)}
 .soc.soon .pad{opacity:.62;filter:saturate(.7)}
-.soc.soon .gly{opacity:.7}
+.soc.soon .gly{opacity:.75}
 .soc.soon .bud{position:absolute;width:18px;height:20px;right:-4px;top:-8px;transform-origin:50% 100%;animation:budsway 3.5s ease-in-out infinite}
-.soc.soon .lbl{opacity:1;color:var(--rose)}
 @keyframes padbob{0%,100%{translate:0 0}50%{translate:0 -3px}}
 @keyframes ripple{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes budsway{0%,100%{rotate:-6deg}50%{rotate:6deg}}
@@ -891,7 +892,7 @@ function socials(){
   const glyph = k => `<svg class="gly" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${G[k]}</svg>`;
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="padG" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#a8d7a0"/><stop offset=".7" stop-color="#6fb27c"/><stop offset="1" stop-color="#4f9566"/></radialGradient></defs></svg><div class="socials">${items.map(([k, name, url], i) => url
     ? `<a class="soc" style="--d:${i*.6}s" href="${esc(url)}"${k === "email" ? "" : ` target="_blank" rel="noopener"`} aria-label="${name}" title="${name}">${PAD}${glyph(k)}<span class="lbl">${name}</span></a>`
-    : `<span class="soc soon" style="--d:${i*.6}s" role="img" aria-label="${name}: coming soon" title="${name}: coming soon">${PAD}${glyph(k)}${BUD}<span class="lbl">soon</span></span>`).join("")}</div>`;
+    : `<span class="soc soon" style="--d:${i*.6}s" role="img" aria-label="${name}: coming soon" title="${name}: coming soon">${PAD}${glyph(k)}${BUD}<span class="lbl">${name}<em>soon</em></span></span>`).join("")}</div>`;
 }
 
 function render(){
@@ -918,7 +919,6 @@ function render(){
       <dl class="facts">${SITE.facts.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map(x => `<span class="ln">${esc(x)}</span>`).join("") : esc(v)}</dd></div>`).join("")}</dl>
       <div class="links">
         ${socials()}
-        <a class="btn" href="#contact">Say hi</a>
       </div>
     </div>
     <figure class="portrait"><div class="arch">${portrait}</div><div class="arch-frame" aria-hidden="true"></div><figcaption>Berkeley, CA</figcaption></figure>
