@@ -54,6 +54,11 @@
   --sky:#5f88ad;--rose:#9c4865;--gold:#8f6a2c;--tint-a:#dbe3ec;--tint-b:#e6e1ea;
   --glass:rgba(236,240,245,.68);--glass-line:rgba(255,255,255,.6);--water:#a3b2c2;
   --wash:linear-gradient(180deg,rgba(70,88,112,.28),rgba(110,122,142,.2))}
+:root.cloudy:not(.night):not(.rainy):not(.dusk){
+  --bg:#f1f1f5;--blush:#ebe7ee;--ink:#262a42;--muted:#4d5068;--line:#dedde6;
+  --sky:#6d8ab0;--rose:#a44a69;--gold:#93702e;--tint-a:#dfe3ec;--tint-b:#ece2e8;
+  --glass:rgba(240,240,245,.66);--glass-line:rgba(255,255,255,.62);--water:#aab4c4;
+  --wash:linear-gradient(180deg,rgba(120,130,155,.22),rgba(170,165,185,.14) 60%,rgba(200,190,200,.12))}
 :root.night{--wash:linear-gradient(180deg,rgba(6,10,30,.2),rgba(20,16,45,.12))}
 :root.night{
   --bg:#111829;--panel:#172036;--blush:#1b2540;--ink:#f1f3fa;--muted:#b9c0d8;--line:#2c3858;
@@ -1062,11 +1067,11 @@ render();
    page can reach it; visitors can also switch the mood themselves.
    ===================================================================== */
 const Mood = (function(){
-  const MODES = ["auto", "day", "dusk", "night", "rain"];
-  const ICON = {day:"☀", dusk:"◐", night:"☾", rain:"☂"};
+  const MODES = ["auto", "day", "cloudy", "dusk", "night", "rain"];
+  const ICON = {day:"☀", cloudy:"☁", dusk:"◐", night:"☾", rain:"☂"};
   const HOME = {name:"Berkeley", lat:37.8716, lon:-122.2727, tz:"America/Los_Angeles", us:true};
-  let mode = "auto", liveRain = 0, liveCode = null, temp = null, sun = null, loc = HOME, live = false;
-  const cur = {night:0, dusk:0, rain:0}, tgt = {night:0, dusk:0, rain:0};
+  let mode = "auto", liveRain = 0, liveCloud = 0, cond = "", temp = null, sun = null, loc = HOME, live = false, stationFor = null;
+  const cur = {night:0, dusk:0, rain:0, cloud:0}, tgt = {night:0, dusk:0, rain:0, cloud:0};
   const subs = [];
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a)/(b - a))); return t*t*(3 - 2*t); };
   try { const saved = JSON.parse(localStorage.getItem("tn-area") || "null"); if (saved && saved.tz) loc = saved; } catch (e) {}
@@ -1100,43 +1105,72 @@ const Mood = (function(){
   }
   function compute(){
     const b = local();
-    let night, dusk, rain = liveRain;
+    let night, dusk, rain = liveRain, cloud = liveCloud;
     if (mode === "auto"){
       const eve = sm(b.set - .2, b.set + .9, b.h), morn = 1 - sm(b.rise - .8, b.rise + .4, b.h);
       night = Math.max(b.h > 12 ? eve : 0, b.h < 12 ? morn : 0);
       dusk = Math.max(Math.exp(-Math.pow((b.h - b.set + .1)/.75, 2)), Math.exp(-Math.pow((b.h - b.rise - .1)/.65, 2)))*(1 - night*.6);
     } else {
-      night = mode === "night" ? 1 : 0; dusk = mode === "dusk" ? 1 : 0; rain = mode === "rain" ? 1 : 0;
+      night = mode === "night" ? 1 : 0; dusk = mode === "dusk" ? 1 : 0; rain = mode === "rain" ? 1 : 0; cloud = mode === "cloudy" ? 1 : 0;
     }
-    tgt.night = night; tgt.dusk = dusk; tgt.rain = rain;
+    tgt.night = night; tgt.dusk = dusk; tgt.rain = rain; tgt.cloud = rain > .5 ? 0 : cloud;
     return b;
   }
   function label(b){
-    const key = tgt.rain > .5 ? "rain" : tgt.night > .5 ? "night" : tgt.dusk > .4 ? "dusk" : "day";
+    const key = tgt.rain > .5 ? "rain" : tgt.night > .5 ? "night" : tgt.dusk > .4 ? "dusk" : tgt.cloud > .5 ? "cloudy" : "day";
     const t = temp == null ? "" : ` · ${Math.round(loc.us ? temp*9/5 + 32 : temp)}°${loc.us ? "F" : "C"}`;
-    return {key, icon:ICON[key], text: mode === "auto" ? `${loc.name} ${b.text}${t}` : key, live};
+    const icon = key === "night" && tgt.cloud > .5 ? "☁" : ICON[key];
+    return {key, icon, text: mode === "auto" ? `${loc.name} ${b.text}${t}` : key, live, cond};
   }
   function apply(){
     const b = compute(), l = label(b), root = document.documentElement;
     root.classList.toggle("night", tgt.night > .5);
     root.classList.toggle("rainy", tgt.rain > .5);
     root.classList.toggle("dusk", tgt.dusk > .4 && tgt.night <= .5 && tgt.rain <= .5);
+    root.classList.toggle("cloudy", tgt.cloud > .5 && tgt.rain <= .5);
     subs.forEach(f => f(l, mode));
   }
   const hrs = iso => { const m = /T(\d\d):(\d\d)/.exec(iso || ""); return m ? +m[1] + m[2]/60 : null; };
+  const RAINY = /rain|drizzle|shower|thunder|sleet|hail/i, CLOUDY = /cloud|overcast|fog|mist|haze|smoke/i;
+  /* 1) US: the newest reading from the nearest National Weather Service station (what is actually happening now) */
+  async function fromStation(){
+    if (!stationFor || stationFor.key !== loc.lat + "," + loc.lon){
+      const pt = await (await fetch(`https://api.weather.gov/points/${loc.lat},${loc.lon}`)).json();
+      const st = await (await fetch(pt.properties.observationStations)).json();
+      stationFor = {key: loc.lat + "," + loc.lon, ids: st.features.slice(0, 3).map(f => f.properties.stationIdentifier)};
+    }
+    for (const id of stationFor.ids){
+      const o = (await (await fetch(`https://api.weather.gov/stations/${id}/observations/latest`)).json()).properties;
+      if (!o || Date.now() - new Date(o.timestamp) > 3*36e5) continue;           /* skip stale readings */
+      const pw = (o.presentWeather || []).map(w => w.weather || "").join(" ");
+      const layers = (o.cloudLayers || []).map(l => l.amount);
+      const desc = o.textDescription || "";
+      const wet = RAINY.test(pw) || RAINY.test(desc);
+      const grey = !wet && (CLOUDY.test(desc) || /fog|mist|haze/.test(pw) || layers.some(a => a === "OVC" || a === "BKN"));
+      return {temp: o.temperature && typeof o.temperature.value === "number" ? o.temperature.value : null, rain: wet ? 1 : 0, cloud: grey ? 1 : 0, cond: desc};
+    }
+    throw 0;
+  }
+  /* 2) anywhere: the Open-Meteo model, only calling rain when rain is actually falling */
+  async function fromModel(){
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,precipitation,weather_code,cloud_cover&daily=sunrise,sunset&forecast_days=1&timezone=auto`);
+    if (!r.ok) throw 0;
+    const j = await r.json(), c = j.current || {}, dly = j.daily || {};
+    if (j.timezone) loc.tz = j.timezone;
+    const rise = hrs((dly.sunrise || [])[0]), set = hrs((dly.sunset || [])[0]);
+    if (rise != null && set != null) sun = {rise, set};
+    const wet = (c.precipitation || 0) >= .2 && c.weather_code >= 51;
+    const grey = !wet && ((c.cloud_cover || 0) >= 75 || [3, 45, 48].includes(c.weather_code));
+    return {temp: typeof c.temperature_2m === "number" ? c.temperature_2m : null, rain: wet ? 1 : 0, cloud: grey ? 1 : 0, cond: wet ? "Rain" : grey ? "Cloudy" : "Clear"};
+  }
   async function weather(){
-    if (loc.lat == null){ live = false; temp = null; liveRain = 0; sun = null; apply(); return; }
-    try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,precipitation,rain,showers,weather_code&daily=sunrise,sunset&forecast_days=1&timezone=auto`);
-      if (!r.ok) throw 0;
-      const j = await r.json(), c = j.current || {}, dly = j.daily || {};
-      if (j.timezone) loc.tz = j.timezone;
-      liveCode = c.weather_code; temp = typeof c.temperature_2m === "number" ? c.temperature_2m : null;
-      liveRain = ((c.rain || 0) + (c.showers || 0) + (c.precipitation || 0) > 0 || [51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(c.weather_code)) ? 1 : 0;
-      const rise = hrs((dly.sunrise || [])[0]), set = hrs((dly.sunset || [])[0]);
-      sun = rise != null && set != null ? {rise, set} : null;
-      live = true; apply(); return true;
-    } catch (e) { live = false; apply(); return false; }  /* blocked or offline: the clock still drives the river */
+    if (loc.lat == null){ live = false; temp = null; liveRain = 0; liveCloud = 0; cond = ""; sun = null; apply(); return; }
+    let w = null;
+    if (loc.us){ try { w = await fromStation(); } catch (e) {} }
+    if (!w){ try { w = await fromModel(); } catch (e) {} }
+    if (!w){ live = false; apply(); return false; }  /* blocked or offline: the clock still drives the river */
+    temp = w.temp; liveRain = w.rain; liveCloud = w.cloud; cond = w.cond;
+    live = true; apply(); return true;
   }
   /* smooth values every frame for the canvases */
   let lastT = performance.now();
@@ -1144,7 +1178,7 @@ const Mood = (function(){
   apply(); Object.assign(cur, tgt);
   weather(); setInterval(weather, 15*60*1000); setInterval(apply, 60*1000);
   async function setArea(a){
-    loc = Object.assign({}, a); sun = null; temp = null; liveRain = 0; if (mode !== "auto") mode = "auto";
+    loc = Object.assign({}, a); sun = null; temp = null; liveRain = 0; liveCloud = 0; cond = ""; if (mode !== "auto") mode = "auto";
     try { if (a === HOME) localStorage.removeItem("tn-area"); else localStorage.setItem("tn-area", JSON.stringify(a)); } catch (e) {}
     apply(); return weather();
   }
@@ -2403,13 +2437,13 @@ void main(){
 
   const hx = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
   const mixC = (a, b, t) => { const x = hx(a), y = hx(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v)*t).toString(16).padStart(2, "0")).join(""); };
-  const SKY = {day:["#a8cdee","#d3e3f5","#f6d5e2","#fbe2d4"], dusk:["#8aa3d6","#e6b2cf","#f6ae8c","#fcd09c"], night:["#0b1631","#1a2a52","#313768","#4a3d6b"], rain:["#93a3b8","#b1bccb","#c5c6d2","#d1ccd5"]};
+  const SKY = {day:["#a8cdee","#d3e3f5","#f6d5e2","#fbe2d4"], dusk:["#8aa3d6","#e6b2cf","#f6ae8c","#fcd09c"], night:["#0b1631","#1a2a52","#313768","#4a3d6b"], rain:["#93a3b8","#b1bccb","#c5c6d2","#d1ccd5"], cloud:["#b4c0d4","#cfd6e3","#e2dde7","#ece4e8"]};
   function drawSky(){
-    const c = ctx, wy = L.wy, M = Mood.now, n = M.night, d = M.dusk*(1 - n), r = M.rain;
+    const c = ctx, wy = L.wy, M = Mood.now, n = M.night, d = M.dusk*(1 - n), r = M.rain, cl = M.cloud*(1 - r);
     const g = c.createLinearGradient(0, 0, 0, wy);
-    [0, .45, .8, 1].forEach((st, i) => g.addColorStop(st, mixC(mixC(mixC(SKY.day[i], SKY.dusk[i], d), SKY.night[i], n), SKY.rain[i], r*(.75 - n*.45))));
+    [0, .45, .8, 1].forEach((st, i) => g.addColorStop(st, mixC(mixC(mixC(mixC(SKY.day[i], SKY.cloud[i], cl*.85), SKY.dusk[i], d*(1 - cl*.35)), SKY.night[i], n), SKY.rain[i], r*(.75 - n*.45))));
     c.fillStyle = g; c.fillRect(0, 0, W, wy + 1);
-    c.globalAlpha = Math.max(0, (1 - n)*(1 - r*.85));
+    c.globalAlpha = Math.max(0, (1 - n)*(1 - r*.85)*(1 - cl*.75));
     const sx = L.mobile ? W*.86 : W*.9, sy = wy*.3, sr = 30*S + W*.01;
     const sg = c.createRadialGradient(sx, sy, sr*.4, sx, sy, sr*3.2);
     sg.addColorStop(0, "rgba(255,226,222,.9)"); sg.addColorStop(1, "rgba(255,226,222,0)");
@@ -2423,12 +2457,14 @@ void main(){
     const c = ctx, M = Mood.now, n = M.night, r = M.rain;
     if (n > .01){ c.fillStyle = `rgba(10,18,44,${.42*n})`; c.fillRect(0, 0, W, H); }
     if (r > .01){ c.fillStyle = `rgba(78,92,112,${.16*r})`; c.fillRect(0, 0, W, H); }
+    const cl = M.cloud*(1 - r);
+    if (cl > .01){ c.fillStyle = `rgba(118,128,150,${.09*cl})`; c.fillRect(0, 0, W, H); }
     if (n > .02){
       if (!stars.length) for (let i = 0; i < 90; i++) stars.push({x:Math.random(), y:Math.random()*.75, r:Math.random()*1.3 + .4, p:Math.random()*6});
       c.fillStyle = "#fff8ec";
-      for (const st of stars){ c.globalAlpha = n*(1 - r*.85)*(.45 + .45*Math.sin(clock*1.5 + st.p)); c.beginPath(); circ(c, st.x*W, st.y*L.wy, st.r); c.fill(); }
+      for (const st of stars){ c.globalAlpha = n*(1 - r*.85)*(1 - M.cloud*.8)*(.45 + .45*Math.sin(clock*1.5 + st.p)); c.beginPath(); circ(c, st.x*W, st.y*L.wy, st.r); c.fill(); }
       const mx = L.mobile ? W*.84 : W*.86, my = L.wy*.28, mr = 22*S + W*.008;
-      c.globalAlpha = n*(1 - r*.7);
+      c.globalAlpha = n*(1 - r*.7)*(1 - M.cloud*.6);
       const mg = c.createRadialGradient(mx, my, mr*.5, mx, my, mr*4); mg.addColorStop(0, "rgba(255,240,215,.45)"); mg.addColorStop(1, "rgba(255,240,215,0)");
       c.fillStyle = mg; c.fillRect(mx - mr*4, my - mr*4, mr*8, mr*8);
       c.fillStyle = "#fdf3df"; c.beginPath(); circ(c, mx, my, mr); c.fill();
@@ -2890,8 +2926,9 @@ void main(){
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tW); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, wave.cw, wave.ch, 0, gl.RGBA, gl.UNSIGNED_BYTE, wave.tex);
     const M = Mood.now, n = M.night, r = M.rain, td = WATER.day.tint, tn = WATER.night.tint;
     const d = M.dusk*(1 - n), tdu = [1, .84, .86];
-    const tint = [0,1,2].map(i => { let v = td[i] + (tn[i] - td[i])*n; v += (tdu[i] - v)*d*.65; return v*(1 - r*.45) + .6*r*.45; });
-    const clr = [[.95,.86,.06,.80],[.98,.79,.12,.84],[1,.86,.22,.88]].map(([dy, dk, nt, rn]) => { let v = dy + (dk - dy)*d; v = v*(1 - r*.7) + rn*r*.7; return v*(1 - n) + nt*n; });
+    const cl = M.cloud*(1 - r);
+    const tint = [0,1,2].map(i => { let v = td[i] + (tn[i] - td[i])*n; v += (tdu[i] - v)*d*.65; v = v*(1 - cl*.3) + [.78,.8,.86][i]*cl*.3; return v*(1 - r*.45) + .6*r*.45; });
+    const clr = [[.95,.86,.06,.80],[.98,.79,.12,.84],[1,.86,.22,.88]].map(([dy, dk, nt, rn]) => { let v = dy + (dk - dy)*d; v = v*(1 - cl*.45) + [.88,.88,.9][0]*cl*.45; v = v*(1 - r*.7) + rn*r*.7; return v*(1 - n) + nt*n; });
     gl.uniform1f(U.uT, clock); gl.uniform1f(U.uFlow, flow); gl.uniform2f(U.uPx, W, H);
     gl.uniform3f(U.uTint, tint[0], tint[1], tint[2]); gl.uniform1f(U.uNight, n);
     const x0 = W >= 760 ? Math.max(0, (W - 1120)/2) : 0;
