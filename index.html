@@ -444,6 +444,14 @@ button.pf-media:hover img{transform:scale(1.03)}
 @media (max-width:520px){.polas{columns:2}.pol figcaption{font-size:.9rem}}
 @media (prefers-reduced-motion: reduce){.pol{animation:none}.intro.typing .tw{transition:none}}
 
+/* social icons */
+.socials{display:flex;gap:10px;align-items:center}
+.soc{--soc-bg:var(--panel);position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--soc-bg);border:1px solid var(--line);color:var(--ink);box-shadow:0 6px 16px -10px rgba(20,30,60,.4);transition:transform .2s,border-color .2s,color .2s;text-shadow:none}
+.soc svg{width:22px;height:22px}
+a.soc:hover{transform:translateY(-2px);border-color:var(--sky);color:var(--rose)}
+.soc.soon{border-style:dashed;color:var(--muted);opacity:.75;cursor:default}
+.soc.soon small{position:absolute;bottom:-9px;left:50%;translate:-50% 0;padding:1px 6px;border-radius:999px;background:var(--blush);border:1px solid var(--line);font:600 .56rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--rose);white-space:nowrap}
+.contact .socials{justify-content:center}
 /* off clock + contact */
 .chips{display:flex;flex-wrap:wrap;gap:10px}
 .chip{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:.9rem}
@@ -630,6 +638,8 @@ const SITE = {
   photo: "img/portrait.jpg", // paste a link to your portrait here
   email: "tiffanydung_nguyen@berkeley.edu",
   linkedin: "https://www.linkedin.com/in/tiffany-nguyen-0a47032a8/",
+  resume: "",   // TODO: paste the link to your master resume here (until then the icon shows "coming soon")
+  x: "",        // TODO: paste your X profile link here, e.g. "https://x.com/yourname"
   facts: [
     ["education", "UC Berkeley ’27 · Business Administration (Haas) + Data Science"],
     ["focus", "Product Management / Marketing · Creative Strategy · Business Analytics"],
@@ -850,6 +860,25 @@ function previewHTML(x, owner){
   return `<figure class="pv">${media}<figcaption>${cap}${out}</figcaption></figure>`;
 }
 
+/* LinkedIn, resume, email, X. Empty links show a "coming soon" placeholder. */
+function socials(){
+  const ICO = {
+    linkedin:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="3" fill="currentColor"/><path d="M7 10v7M7 7v.01M11 17v-4.2a2.3 2.3 0 0 1 4.6 0V17M11 10v7" stroke="var(--soc-bg)" stroke-width="2.1" stroke-linecap="round" fill="none"/></svg>',
+    resume:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2.5H6.5A1.5 1.5 0 0 0 5 4v16a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 20V7.5z"/><path d="M14 2.5v5h5M8.5 12.5h7M8.5 16h7"/></svg>',
+    email:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/></svg>',
+    x:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M17.7 3h3.1l-6.8 7.7L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L2 3h6.4l4.4 5.9zm-1.1 16.2h1.7L7.5 4.7H5.7z"/></svg>'
+  };
+  const items = [
+    ["linkedin", "LinkedIn", SITE.linkedin],
+    ["resume", "Resume", SITE.resume],
+    ["email", "Email", SITE.email ? "mailto:" + SITE.email : ""],
+    ["x", "X", SITE.x]
+  ];
+  return `<div class="socials">${items.map(([k, name, url]) => url
+    ? `<a class="soc" href="${esc(url)}"${k === "email" ? "" : ` target="_blank" rel="noopener"`} aria-label="${name}" title="${name}">${ICO[k]}</a>`
+    : `<span class="soc soon" role="img" aria-label="${name}: coming soon" title="${name}: coming soon">${ICO[k]}<small>soon</small></span>`).join("")}</div>`;
+}
+
 function render(){
   document.getElementById("heroName").innerHTML = `${esc(SITE.name)} <em>${esc(SITE.last)}</em>`;
   document.getElementById("heroTag").textContent = SITE.heroTagline;
@@ -873,7 +902,7 @@ function render(){
       <div class="recruit"><span class="dot" aria-hidden="true"></span><span>${SITE.recruiting}</span></div>
       <dl class="facts">${SITE.facts.map(([k,v]) => `<div><dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map(x => `<span class="ln">${esc(x)}</span>`).join("") : esc(v)}</dd></div>`).join("")}</dl>
       <div class="links">
-        <a class="btn primary" href="${esc(SITE.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>
+        ${socials()}
         <a class="btn" href="#contact">Say hi</a>
       </div>
     </div>
@@ -970,7 +999,7 @@ function render(){
     <p class="eyebrow" style="justify-content:center">${wave}you made it to the top of the waterfall</p>
     <h2 class="h2" id="contact-h">let's connect.</h2>
     <div class="mail"><code id="mailText">${esc(SITE.email)}</code><button class="btn" id="copyMail" type="button">Copy email</button></div>
-    <div class="links" style="justify-content:center"><a class="btn primary" href="${esc(SITE.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a></div>
+    <div class="links" style="justify-content:center">${socials()}</div>
   </div></section>`;
   document.getElementById("main").innerHTML = html;
 
